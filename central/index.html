@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#004DFF">
+<title>Comando · Central</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--azul:#004DFF;--azul-osc:#0032FF;--tinta:#1A1A1A;--gris:#6B7A82;--linea:#E3E8EC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--azul);color:var(--tinta);font-family:Roboto,system-ui,sans-serif;font-size:15px;line-height:1.4}
+h1,h2,h3{font-family:"Roboto Condensed",Roboto,sans-serif}
+.logo{height:24px;fill:#fff;display:block}
+.top{color:#fff;padding:18px 20px 10px;display:flex;align-items:center;gap:14px}
+.top h1{margin:0;font-size:22px;text-transform:uppercase}.top .sub{font-size:13px;color:rgba(255,255,255,.85)}
+nav{display:flex;gap:6px;padding:0 20px 12px;flex-wrap:wrap}
+nav a{color:rgba(255,255,255,.7);text-decoration:none;font:700 14px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;padding:8px 14px;border-radius:999px}
+nav a.on{background:rgba(255,255,255,.16);color:#fff}
+main{padding:0 20px 30px;max-width:1240px}
+.card{background:#fff;border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 8px 24px rgba(0,10,60,.18)}
+.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--azul);margin:0 0 4px}
+.card h3{font-size:20px;text-transform:uppercase;margin:0 0 8px;line-height:1.15}
+.sub{color:var(--gris);font-size:13px;margin:0 0 10px}
+label{display:block;font:700 12px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--gris);margin:10px 0 4px}
+input,select,textarea{width:100%;font:15px Roboto,sans-serif;padding:10px;border:1px solid var(--linea);border-radius:10px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+button,.btn{font:700 13px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;border:1px solid var(--azul);background:#fff;color:var(--azul);border-radius:999px;padding:9px 16px;cursor:pointer}
+button.pri{background:var(--azul);color:#fff}
+.fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:1000px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:2fr 1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font:700 11px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--gris)}
+td.n,th.n{text-align:right}
+.chip{display:inline-block;font:700 11px "Roboto Condensed",sans-serif;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:#EEF3FF;color:var(--azul)}
+.chip.pub{background:#E3F6E8;color:#1B7A36}.chip.ret{background:#F2F2F2;color:var(--gris)}.chip.alerta{background:#FDECEC;color:#C62828}
+.frase{font-size:17px;margin:0 0 8px}.frase b{font-family:"Roboto Condensed",sans-serif}
+.err{background:#FDECEC;color:#C62828;border-radius:10px;padding:8px 10px;margin-top:10px;display:none}
+.ok{background:#E3F6E8;color:#1B7A36;border-radius:10px;padding:8px 10px;margin-top:10px;display:none}
+.prev canvas,.prev img{width:100%;max-width:420px;border-radius:10px;display:block}
+.seg{display:flex;gap:6px;margin:8px 0}
+.seg button.on{background:var(--azul);color:#fff}
+#ingreso{max-width:420px;margin:40px auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 242.28 87.26" aria-label="MDF"><path d="M184.21,30.13a11.91,11.91,0,0,1,10.52-6.19l35.16.14a12.39,12.39,0,0,0,12.39-12.39V0h-1.82a12,12,0,0,1-10.53,6.26l-35.2-.21a12.39,12.39,0,0,0-12.39,12.39V30.13h1.87Z"/><path d="M184.21,62.51a11.91,11.91,0,0,1,10.52-6.19l26.07.14c6.84,0,16.51-5.54,16.51-12.39V32.38h-1.82c-2,3.73-10.1,6.27-14.65,6.27l-26.11-.22a12.39,12.39,0,0,0-12.39,12.39V62.51h1.87Z"/><rect x="182.16" y="70.73" width="15.85" height="15.85"/><path d="M0,2.79H24.77l16,43.43h.72L57.67,2.79H81.84V87.26H61.26V54.12l1-15.31h-.59L54.44,58.19,46.9,78.77H34.46l-7.3-20.58L20.1,38.81h-.6l.84,15.31V87.26H0Z"/><path d="M99.66,2.79h32.42c14,0,21.9,5,27.76,12C166.06,22.18,170,30,170,44.67c0,14.36-4.43,24.64-11.25,32.06C153,83,146.56,87.26,132.08,87.26H99.66ZM122,69.55h7.42c7.54,0,10.89-2.39,14-6.1s5.38-7.89,5.38-19.26c0-9.45-2.15-13.64-5.14-17.23-3.23-3.83-6.7-6.46-14.24-6.46H122l-1.91-.24.36,2V67.76l-.36,2Z"/></svg>
+  <div><h1>Comando · Central</h1><div class="sub" id="quien"></div></div>
+</header>
+<nav id="menu" hidden>
+  <a href="#actividad" data-s="actividad" data-super>Actividad</a>
+  <a href="#contenido" data-s="contenido">Contenido</a>
+  <a href="#equipo" data-s="equipo" data-super>Equipo</a>
+  <a href="#" id="salir">Salir</a>
+</nav>
+<main>
+  <section id="ingreso" class="card">
+    <h2>Equipo central</h2><h3 id="t-ingreso">Ingresar</h3>
+    <div id="f-nombre" hidden><label>Nombre y apellido</label><input id="nombre" autocomplete="name"></div>
+    <label>Correo</label><input id="email" type="email" autocomplete="username">
+    <label>Contraseña</label><input id="pass" type="password" autocomplete="current-password">
+    <div class="fila"><button class="pri" id="b-ingresar">Ingresar</button><button id="b-alta">Pedir acceso</button></div>
+    <div class="err" id="e-ingreso"></div><div class="ok" id="o-ingreso"></div>
+  </section>
+  <section id="espera" class="card" hidden><h2>Acceso</h2><h3>Tu pedido está esperando aprobación</h3><p class="sub">El superusuario tiene que asignarte un rol. Cuando lo haga, volvé a entrar.</p></section>
+  <section id="s-actividad" hidden></section>
+  <section id="s-contenido" hidden></section>
+  <section id="s-equipo" hidden></section>
+</main>
+<script>
+const SB = supabase.createClient('https://jgjvgnshwsrlvmaghcdd.supabase.co', 'sb_publishable_fdu569MOBBk9GbreRPFpUA_xVCbV4Jv');
+const DESTINOS = [["todas", "Todas las provincias"], ["cordoba", "Córdoba"], ["pba", "Provincia de Buenos Aires (toda)"], ["pba:Cuarta", "PBA · Cuarta sección"], ["pba:9-de-julio", "PBA · 9 de Julio"], ["pba:alberti", "PBA · Alberti"], ["pba:bragado", "PBA · Bragado"], ["pba:carlos-casares", "PBA · Carlos Casares"], ["pba:carlos-tejedor", "PBA · Carlos Tejedor"], ["pba:chacabuco", "PBA · Chacabuco"], ["pba:chivilcoy", "PBA · Chivilcoy"], ["pba:florentino-ameghino", "PBA · Florentino Ameghino"], ["pba:general-arenales", "PBA · General Arenales"], ["pba:general-pinto", "PBA · General Pinto"], ["pba:general-viamonte", "PBA · General Viamonte"], ["pba:general-villegas", "PBA · General Villegas"], ["pba:hipolito-yrigoyen", "PBA · Hipólito Yrigoyen"], ["pba:junin", "PBA · Junín"], ["pba:leandro-n-alem", "PBA · Leandro N. Alem"], ["pba:lincoln", "PBA · Lincoln"], ["pba:pehuajo", "PBA · Pehuajó"], ["pba:rivadavia", "PBA · Rivadavia"], ["pba:trenque-lauquen", "PBA · Trenque Lauquen"]];
+const EJES = ["Empleo", "Político", "Salud", "Educación", "Seguridad", "Vivienda", "Obra pública", "Economía", "Línea", "Agenda"];
+const TEMA = 'azul';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n => Number(n).toLocaleString('es-AR');
+const cuando = iso => { if (!iso) return '—'; const m = (Date.now() - new Date(iso)) / 60000; return m < 60 ? `hace ${Math.max(1, Math.round(m))} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
+const fecha = iso => new Date(iso).toLocaleString('es-AR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const destinoTxt = d => (DESTINOS.find(x => x[0] === d) || [d, d])[1];
+const ACC = {entra: 'Entró', ve: 'Miró', baja_placa: 'Bajó placa', baja_volante: 'Bajó volante', baja_ficha: 'Bajó ficha', copia_linea: 'Copió línea', copia_posteo: 'Copió posteo', abre_informe: 'Abrió informe'};
+
+const TRAZOS = [
+  [['M 0,302 C 40,302 65,322 65,362 L 65,442 C 65,487 85,507 130,507 L 540,507', '#F6D465'], ['M 782,0 L 782,60 C 782,85 802,100 827,100 L 1000,100', '#48C3EB'], ['M 844,0 L 844,320 C 844,375 825,410 770,410 L 660,410 C 590,410 543,440 543,530', '#48C3EB'], ['M 613,530 C 625,490 660,442 710,442 L 815,442 C 880,442 890,410 890,350 L 890,280 C 890,255 910,240 935,240 L 1000,240', '#F794C5']],
+  [['M 573,130 L 755,130 C 768,130 780,118 780,105 L 780,60 C 780,47 791,35 805,35 L 1000,35', '#F794C5'], ['M 575,530 L 575,425 C 575,411 586,400 600,400 L 845,400 C 859,400 870,389 870,375 L 870,160 C 870,146 881,135 895,135 L 1000,135', '#48C3EB'], ['M 380,480 L 713,480 C 727,480 738,469 738,455 L 738,355 C 738,341 749,330 763,330 L 1000,330', '#F6D465']]
+];
+const trazos = (n, op) => `<svg class="trazos" viewBox="${n ? '570 0 430 530' : '540 0 460 530'}" preserveAspectRatio="none" fill="none" aria-hidden="true">${TRAZOS[n].map(([d, c]) => `<path d="${d}" stroke="${c}" stroke-width="4.5" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity="${op || .9}"/>`).join('')}</svg>`;
+const FORMATOS = {cuadrada: [1080, 1350], vertical: [1080, 1920], horizontal: [1600, 900], volante: [1748, 2480]};  /* volante: A5 a 300 dpi */
+function envolver(ctx, texto, ancho){
+  const pal = texto.split(' '), lineas = []; let l = '';
+  pal.forEach(p => { const t = l ? l + ' ' + p : p; if (ctx.measureText(t).width > ancho && l) { lineas.push(l); l = p; } else l = t; });
+  if (l) lineas.push(l); return lineas;
+}
+function ajustar(ctx, texto, fuente, ancho, alto, max, min, interlinea){
+  for (let s = max; s >= min; s -= 2) {
+    ctx.font = fuente.replace('{s}', s);
+    const ls = envolver(ctx, texto, ancho);
+    if (ls.length * s * interlinea <= alto) return {s, ls};
+  }
+  ctx.font = fuente.replace('{s}', min); return {s: min, ls: envolver(ctx, texto, ancho)};
+}
+const LOGO_P = ['M184.21,30.13a11.91,11.91,0,0,1,10.52-6.19l35.16.14a12.39,12.39,0,0,0,12.39-12.39V0h-1.82a12,12,0,0,1-10.53,6.26l-35.2-.21a12.39,12.39,0,0,0-12.39,12.39V30.13h1.87Z', 'M184.21,62.51a11.91,11.91,0,0,1,10.52-6.19l26.07.14c6.84,0,16.51-5.54,16.51-12.39V32.38h-1.82c-2,3.73-10.1,6.27-14.65,6.27l-26.11-.22a12.39,12.39,0,0,0-12.39,12.39V62.51h1.87Z'];
+const LOGO_L = ['M0,2.79H24.77l16,43.43h.72L57.67,2.79H81.84V87.26H61.26V54.12l1-15.31h-.59L54.44,58.19,46.9,78.77H34.46l-7.3-20.58L20.1,38.81h-.6l.84,15.31V87.26H0Z', 'M99.66,2.79h32.42c14,0,21.9,5,27.76,12C166.06,22.18,170,30,170,44.67c0,14.36-4.43,24.64-11.25,32.06C153,83,146.56,87.26,132.08,87.26H99.66ZM122,69.55h7.42c7.54,0,10.89-2.39,14-6.1s5.38-7.89,5.38-19.26c0-9.45-2.15-13.64-5.14-17.23-3.23-3.83-6.7-6.46-14.24-6.46H122l-1.91-.24.36,2V67.76l-.36,2Z'];
+const PALETA = {
+  claro: {fondo: '#FFFFFF', tit: '#1A1A1A', cifra: '#004DFF', terr: '#004DFF', raya: '#004DFF', baj: '#3A4A52', pie: '#6B7A82', letras: '#004DFF', f: '#00B2F5', q: '#004DFF', op: .9},
+  azul: {fondo: '#004DFF', tit: '#FFFFFF', cifra: '#F6D465', terr: '#9FD8F5', raya: '#F6D465', baj: '#E6EEFF', pie: '#B9CCFF', letras: '#FFFFFF', f: '#FFFFFF', q: '#FFFFFF', op: .95}
+};
+function logoCanvas(x, px, py, alto, P){
+  const k = alto / 87.26; x.save(); x.translate(px, py); x.scale(k, k);
+  x.fillStyle = P.letras; LOGO_L.forEach(d => x.fill(new Path2D(d)));
+  x.fillStyle = P.f; LOGO_P.forEach(d => x.fill(new Path2D(d)));
+  x.fillStyle = P.q; x.fillRect(182.16, 70.73, 15.85, 15.85); x.restore();
+}
+function trazosCanvas(x, rx, ry, rw, rh, n, P, grosor){
+  x.save(); x.lineCap = 'round'; x.lineWidth = grosor; x.globalAlpha = P.op;
+  TRAZOS[n].forEach(([d, c]) => {
+    const m = new DOMMatrix().translate(rx, ry).scale(rw / 1000, rh / 530);
+    const pa = new Path2D(); pa.addPath(new Path2D(d), m); x.strokeStyle = c; x.stroke(pa);
+  });
+  x.restore();
+}
+async function dibujar(p, formato, tema){
+  await Promise.all([document.fonts.load('700 60px "Roboto Condensed"'), document.fonts.load('400 30px Roboto')]);
+  const P = PALETA[tema || TEMA] || PALETA.claro;
+  const [W, H] = FORMATOS[formato], S = Math.min(W, H), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), m = Math.round(S * 0.085), izq = m, ancho = W - izq - m;
+  x.fillStyle = P.fondo; x.fillRect(0, 0, W, H);
+  /* cabecera: logo a la izquierda, trazos arriba a la derecha */
+  const cab = S * 0.2, la = S * 0.055;
+  trazosCanvas(x, W * 0.42, -S * 0.05, W * 0.58 + 4, cab + S * 0.02, 1, P, Math.max(5, S * 0.007));
+  logoCanvas(x, izq, m * 0.85, la, P);
+  x.fillStyle = P.terr; x.font = `700 ${Math.round(S * 0.03)}px "Roboto Condensed"`;
+  x.fillText(p.territorio.toUpperCase(), izq, m * 0.85 + la + S * 0.05);
+  x.font = `400 ${Math.round(S * 0.026)}px Roboto`;
+  const pieL = envolver(x, p.pie, ancho), pieY = H - m * 0.8 - (pieL.length - 1) * S * 0.034;
+  const arriba = m * 0.85 + la + S * 0.075;
+  const libre = pieY - S * 0.06 - arriba;
+  const t = ajustar(x, p.titulo.toUpperCase(), '700 {s}px "Roboto Condensed"', ancho, libre * (p.bajada ? 0.68 : 0.95), Math.round(S * 0.11), Math.round(S * 0.04), 1.02);
+  let y = formato === 'vertical' ? Math.max(arriba, H * 0.24) : arriba;
+  t.ls.forEach(l => { y += t.s * 1.02; let cx = izq; l.split(' ').forEach((w, i) => { const s = (i ? ' ' : '') + w; x.fillStyle = /\d/.test(w) && !(p.territorio || '').toUpperCase().split(/\s+/).includes(w) ? P.cifra : P.tit; x.fillText(s, cx, y); cx += x.measureText(s).width; }); });
+  if (p.bajada) {
+    const b = ajustar(x, p.bajada, '400 {s}px Roboto', ancho, pieY - S * 0.06 - (y + S * 0.05 + S * 0.03), Math.round(S * 0.042), Math.round(S * 0.022), 1.3);
+    x.fillStyle = P.raya; x.fillRect(izq, y + S * 0.045, S * 0.12, Math.max(6, S * 0.008));
+    x.fillStyle = P.baj; y += S * 0.05 + b.s * 0.6;
+    b.ls.forEach(l => { y += b.s * 1.3; x.fillText(l, izq, y); });
+  }
+  x.fillStyle = P.pie; x.font = `400 ${Math.round(S * 0.026)}px Roboto`;
+  pieL.forEach((l, i) => x.fillText(l, izq, pieY + i * S * 0.034));
+  c._y = y; c._pie = pieY - S * 0.026;
+  return c;
+}
+/* PDF mínimo con una imagen JPEG, para imprimir volantes (A5, o dos A5 en un A4 apaisado) */
+function pdfConImagen(jpegDataUrl, pxW, pxH, paginaMm, lugaresMm){
+  const pt = mm => (mm * 72 / 25.4).toFixed(2), te = new TextEncoder();
+  const img = Uint8Array.from(atob(jpegDataUrl.split(',')[1]), ch => ch.charCodeAt(0));
+  const cont = lugaresMm.map(([x, y, w, h]) => `q ${pt(w)} 0 0 ${pt(h)} ${pt(x)} ${pt(paginaMm[1] - y - h)} cm /Im0 Do Q`).join('\n')
+    + (lugaresMm.length > 1 ? `\nq 0.6 G 0.5 w [4 4] 0 d ${pt(paginaMm[0] / 2)} 0 m ${pt(paginaMm[0] / 2)} ${pt(paginaMm[1])} l S Q` : '');
+  const partes = [], offs = []; let largo = 0;
+  const add = x => { const b = typeof x === 'string' ? te.encode(x) : x; partes.push(b); largo += b.length; };
+  add('%PDF-1.4\n');
+  const obj = (n, cuerpo, stream) => { offs[n] = largo; add(`${n} 0 obj\n${cuerpo}`); if (stream) { add('stream\n'); add(stream); add('\nendstream'); } add('\nendobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(paginaMm[0])} ${pt(paginaMm[1])}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+  const cb = te.encode(cont); obj(4, `<< /Length ${cb.length} >>\n`, cb);
+  obj(5, `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\n`, img);
+  const xref = largo;
+  add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(partes, {type: 'application/pdf'});
+}
+
+
+let YO = null;
+/* ---------- ingreso ---------- */
+function msg(id, t){ const e = $(id); e.textContent = t; e.style.display = t ? 'block' : 'none'; }
+$('#b-ingresar').onclick = async () => {
+  msg('#e-ingreso', ''); msg('#o-ingreso', '');
+  if (!$('#f-nombre').hidden) {
+    const {error} = await SB.auth.signUp({email: $('#email').value.trim(), password: $('#pass').value, options: {data: {nombre: $('#nombre').value.trim()}, emailRedirectTo: location.origin + location.pathname}});
+    if (error) return msg('#e-ingreso', error.message);
+    return msg('#o-ingreso', 'Listo: te mandamos un correo para confirmar. Después, el superusuario te da acceso.');
+  }
+  const {error} = await SB.auth.signInWithPassword({email: $('#email').value.trim(), password: $('#pass').value});
+  if (error) return msg('#e-ingreso', 'Correo o contraseña incorrectos.');
+  iniciar();
+};
+$('#b-alta').onclick = () => { const alta = $('#f-nombre').hidden; $('#f-nombre').hidden = !alta; $('#t-ingreso').textContent = alta ? 'Pedir acceso' : 'Ingresar'; $('#b-ingresar').textContent = alta ? 'Enviar pedido' : 'Ingresar'; $('#b-alta').textContent = alta ? 'Ya tengo usuario' : 'Pedir acceso'; };
+$('#salir').onclick = async e => { e.preventDefault(); await SB.auth.signOut(); location.hash = ''; location.reload(); };
+
+async function iniciar(){
+  const {data: {user}} = await SB.auth.getUser();
+  if (!user) return;
+  const {data} = await SB.from('perfiles').select('*').eq('id', user.id).single();
+  YO = data || {email: user.email, rol: null};
+  $('#ingreso').hidden = true;
+  $('#quien').textContent = `${YO.nombre || YO.email} · ${YO.rol === 'super' ? 'Superusuario' : YO.rol === 'contenido' ? 'Equipo de contenido' : 'Sin acceso todavía'}`;
+  if (!YO.rol) { $('#espera').hidden = false; $('#menu').hidden = false; document.querySelectorAll('#menu [data-s]').forEach(a => a.hidden = true); return; }
+  $('#menu').hidden = false;
+  document.querySelectorAll('#menu [data-super]').forEach(a => a.hidden = YO.rol !== 'super');
+  if (!location.hash) location.hash = YO.rol === 'super' ? '#actividad' : '#contenido';
+  ruta();
+}
+function ruta(){
+  if (!YO || !YO.rol) return;
+  let s = location.hash.slice(1) || 'contenido';
+  if (YO.rol !== 'super' && s !== 'contenido') s = 'contenido';
+  ['actividad', 'contenido', 'equipo'].forEach(k => $('#s-' + k).hidden = k !== s);
+  document.querySelectorAll('#menu [data-s]').forEach(a => a.classList.toggle('on', a.dataset.s === s));
+  ({actividad: renderActividad, contenido: renderContenido, equipo: renderEquipo})[s]();
+}
+addEventListener('hashchange', ruta);
+
+/* ---------- ACTIVIDAD (superusuario) ---------- */
+let DIAS = 7;
+async function renderActividad(){
+  const el = $('#s-actividad');
+  el.innerHTML = '<div class="card"><p class="sub">Cargando actividad…</p></div>';
+  const desde = new Date(Date.now() - DIAS * 86400000).toISOString();
+  const [{data: ev, error}, {data: ter}] = await Promise.all([
+    SB.from('eventos').select('*').gte('ts', desde).order('ts', {ascending: false}).limit(10000),
+    SB.from('territorios').select('*')]);
+  if (error) { el.innerHTML = `<div class="card"><p class="err" style="display:block">${esc(error.message)}</p></div>`; return; }
+  const porT = {};
+  (ter || []).forEach(t => porT[`${t.app}|${t.nombre}`] = {...t, ult: null, entra: 0, baja: 0, copia: 0, cel: 0, compu: 0});
+  ev.forEach(e => {
+    const k = `${e.app}|${e.territorio}`, t = porT[k] || (porT[k] = {app: e.app, nombre: e.territorio, rol: e.rol, ult: null, entra: 0, baja: 0, copia: 0, cel: 0, compu: 0});
+    if (!t.ult || e.ts > t.ult) t.ult = e.ts;
+    if (e.accion === 'entra') { t.entra++; e.dispositivo === 'compu' ? t.compu++ : t.cel++; }
+    if (e.accion.startsWith('baja_')) t.baja++;
+    if (e.accion.startsWith('copia_')) t.copia++;
+  });
+  const T = Object.values(porT).sort((a, b) => (b.ult || '').localeCompare(a.ult || ''));
+  const activos = T.filter(t => t.ult), nunca = T.filter(t => !t.ult);
+  const bajadas = {}; ev.filter(e => e.accion.startsWith('baja_') || e.accion === 'copia_posteo').forEach(e => { const o = (e.objeto || '').split(':')[0]; bajadas[o] = (bajadas[o] || 0) + 1; });
+  const top = Object.entries(bajadas).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  const ent = ev.filter(e => e.accion === 'entra'), cel = ent.filter(e => e.dispositivo === 'celular').length;
+  el.innerHTML = `
+  <div class="card"><h2>Actividad</h2><h3>Últimos ${DIAS} días</h3>
+    <div class="seg">${[1, 7, 30].map(d => `<button data-d="${d}" class="${d === DIAS ? 'on' : ''}">${d === 1 ? 'Hoy' : d + ' días'}</button>`).join('')}</div>
+    <p class="frase"><b>Entraron ${activos.length} de ${T.length} territorios</b> con clave${nunca.length ? `; ${nunca.length} no entraron en el período` : ''}.</p>
+    <p class="frase"><b>${nf(ent.length)} ingresos</b>, ${ent.length ? Math.round(cel / ent.length * 100) : 0}% desde el celular. <b>${nf(ev.filter(e => e.accion.startsWith('baja_')).length)} descargas</b> y ${nf(ev.filter(e => e.accion.startsWith('copia_')).length)} textos copiados.</p></div>
+  <div class="grid grid3">
+    <div class="card"><h2>Territorios</h2><table><thead><tr><th>Territorio</th><th>Último ingreso</th><th class="n">Ingresos</th><th class="n">Descargas</th><th class="n">Copias</th></tr></thead><tbody>
+      ${T.map(t => `<tr><td>${esc(t.nombre)} <span class="sub">${t.app === 'cordoba' ? 'Córdoba' : 'PBA'}</span></td><td>${t.ult ? cuando(t.ult) : '<span class="chip alerta">No entró</span>'}</td><td class="n">${t.entra}</td><td class="n">${t.baja}</td><td class="n">${t.copia}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div><div class="card"><h2>Lo más usado</h2>${top.length ? `<table><tbody>${top.map(([o, n]) => `<tr><td>${esc(o)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">Todavía no hay descargas.</p>'}</div>
+    <div class="card"><h2>Últimos movimientos</h2><table><tbody>${ev.filter(e => e.accion !== 've').slice(0, 40).map(e => `<tr><td>${fecha(e.ts)}</td><td><b>${esc(e.territorio)}</b><br>${ACC[e.accion] || esc(e.accion)} ${esc(e.objeto || '')} <span class="sub">${esc(e.dispositivo || '')}</span></td></tr>`).join('') || '<tr><td class="sub">Sin movimientos.</td></tr>'}</tbody></table></div></div>
+  </div>`;
+  el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { DIAS = +b.dataset.d; renderActividad(); });
+}
+
+/* ---------- CONTENIDO ---------- */
+let TEMA_PREV = 'azul', ARCH = null;
+function piezaForm(){
+  return {tipo: $('[name=tipo]:checked').value, destino: $('#destino').value, eje: $('#eje').value, titulo: $('#titulo').value.trim(),
+          bajada: $('#bajada').value.trim(), pie: $('#pie').value.trim(), posteo: $('#posteo').value.trim()};
+}
+async function vistaPrevia(){
+  const p = piezaForm(), el = $('#prev');
+  if (p.tipo === 'archivo') { el.innerHTML = ARCH ? (ARCH.type === 'application/pdf' ? `<p class="sub">PDF: ${esc(ARCH.name)}</p>` : `<img src="${URL.createObjectURL(ARCH)}" alt="">`) : '<p class="sub">Elegí la imagen o el PDF.</p>'; return; }
+  if (!p.titulo) { el.innerHTML = '<p class="sub">Escribí el título para ver la placa.</p>'; return; }
+  const c = await dibujar({territorio: destinoTxt(p.destino), titulo: p.titulo, bajada: p.bajada, pie: p.pie || 'Fuente:'}, $('#formato').value, TEMA_PREV);
+  el.innerHTML = ''; el.appendChild(c);
+}
+async function guardar(estado){
+  const p = piezaForm();
+  msg('#e-pieza', ''); msg('#o-pieza', '');
+  if (p.titulo.length < 3) return msg('#e-pieza', 'Falta el título.');
+  if (p.tipo === 'texto' && !p.pie) return msg('#e-pieza', 'Falta la fuente: toda placa lleva la suya.');
+  if (p.tipo === 'archivo' && !ARCH) return msg('#e-pieza', 'Falta el archivo.');
+  if (p.tipo === 'archivo') {
+    const ext = ARCH.type === 'application/pdf' ? 'pdf' : ARCH.type === 'image/png' ? 'png' : 'jpg';
+    const ruta = `${crypto.randomUUID()}.${ext}`;
+    const {error} = await SB.storage.from('piezas').upload(ruta, ARCH, {contentType: ARCH.type});
+    if (error) return msg('#e-pieza', 'No se pudo subir el archivo: ' + error.message);
+    p.archivo = ruta;
+  }
+  const {error} = await SB.from('piezas').insert({...p, estado, publicada_en: estado === 'publicada' ? new Date().toISOString() : null});
+  if (error) return msg('#e-pieza', error.message);
+  msg('#o-pieza', estado === 'publicada' ? 'Publicada: llega a las apps en la próxima actualización (dentro de la media hora).' : 'Guardada como borrador.');
+  ['#titulo', '#bajada', '#pie', '#posteo'].forEach(s => $(s).value = ''); ARCH = null; $('#archivo').value = '';
+  vistaPrevia(); listaPiezas();
+}
+async function cambiarEstado(id, estado){
+  const {error} = await SB.from('piezas').update({estado, publicada_en: estado === 'publicada' ? new Date().toISOString() : null}).eq('id', id);
+  if (error) alertaLista(error.message); listaPiezas();
+}
+function alertaLista(t){ const e = $('#e-lista'); if (e) { e.textContent = t; e.style.display = 'block'; } }
+async function listaPiezas(){
+  const {data, error} = await SB.from('piezas').select('*').order('creada', {ascending: false}).limit(200);
+  const el = $('#lista'); if (!el) return;
+  if (error) { el.innerHTML = `<p class="err" style="display:block">${esc(error.message)}</p>`; return; }
+  el.innerHTML = data.length ? `<table><thead><tr><th>Pieza</th><th>Destino</th><th>Estado</th><th></th></tr></thead><tbody>${data.map(p => `<tr>
+    <td><span class="chip">${esc(p.eje)}</span> <b>${esc(p.titulo)}</b><br><span class="sub">${p.tipo === 'archivo' ? 'Pieza diseñada' : 'Texto para placa'} · ${fecha(p.creada)}</span></td>
+    <td>${esc(destinoTxt(p.destino))}</td>
+    <td><span class="chip ${p.estado === 'publicada' ? 'pub' : p.estado === 'retirada' ? 'ret' : ''}">${esc(p.estado)}</span></td>
+    <td>${p.estado === 'publicada' ? `<button data-st="${p.id}|retirada">Retirar</button>` : `<button class="pri" data-st="${p.id}|publicada">Publicar</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">Todavía no hay piezas.</p>';
+  el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [id, st] = b.dataset.st.split('|'); cambiarEstado(+id, st); });
+}
+function renderContenido(){
+  const el = $('#s-contenido');
+  el.innerHTML = `<div class="grid">
+  <div class="card"><h2>Nueva pieza</h2><h3>Para las sucursales</h3>
+    <p class="sub">Escribí el texto y la placa se arma sola con la identidad, o subí una pieza ya diseñada.</p>
+    <div class="seg"><label style="margin:0"><input type="radio" name="tipo" value="texto" checked style="width:auto"> Texto para placa</label><label style="margin:0 0 0 14px"><input type="radio" name="tipo" value="archivo" style="width:auto"> Pieza diseñada (imagen o PDF)</label></div>
+    <label>Para quién</label><select id="destino">${DESTINOS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>
+    <label>Eje</label><select id="eje">${EJES.map(e => `<option>${esc(e)}</option>`).join('')}</select>
+    <label>Título (los números salen en amarillo)</label><input id="titulo" maxlength="160">
+    <div id="campos-texto"><label>Bajada</label><textarea id="bajada" maxlength="300"></textarea>
+    <label>Fuente</label><input id="pie" maxlength="200" placeholder="Fuente: …"></div>
+    <div id="campos-archivo" hidden><label>Archivo (PNG, JPG o PDF, hasta 15 MB)</label><input id="archivo" type="file" accept="image/png,image/jpeg,application/pdf"></div>
+    <label>Texto para el posteo (opcional)</label><textarea id="posteo" maxlength="1000"></textarea>
+    <div class="fila"><button class="pri" id="b-pub">Publicar</button><button id="b-borr">Guardar borrador</button></div>
+    <div class="err" id="e-pieza"></div><div class="ok" id="o-pieza"></div></div>
+  <div class="card"><h2>Vista previa</h2>
+    <div class="seg"><button data-tp="azul" class="on">Fondo azul</button><button data-tp="claro">Fondo claro</button><select id="formato" style="width:auto"><option value="cuadrada">Cuadrada</option><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option><option value="volante">Volante A5</option></select></div>
+    <div class="prev" id="prev"></div></div></div>
+  <div class="card"><h2>Piezas</h2><h3>Borradores y publicadas</h3><p class="sub">Las publicadas llegan cifradas a las apps de su destino en la próxima actualización (dentro de la media hora). Retirar la saca de las apps.</p><div class="err" id="e-lista"></div><div id="lista"><p class="sub">Cargando…</p></div></div>`;
+  let t;
+  const tipo = () => { const a = piezaForm().tipo === 'archivo'; $('#campos-texto').hidden = a; $('#campos-archivo').hidden = !a; vistaPrevia(); };
+  el.querySelectorAll('[name=tipo]').forEach(r => r.onchange = tipo);
+  ['#titulo', '#bajada', '#pie', '#destino', '#formato'].forEach(s => $(s).addEventListener('input', () => { clearTimeout(t); t = setTimeout(vistaPrevia, 250); }));
+  $('#archivo').onchange = e => { ARCH = e.target.files[0] || null; if (ARCH && ARCH.size > 15728640) { ARCH = null; e.target.value = ''; msg('#e-pieza', 'El archivo pasa los 15 MB.'); } vistaPrevia(); };
+  el.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TEMA_PREV = b.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === b)); vistaPrevia(); });
+  $('#b-pub').onclick = () => guardar('publicada');
+  $('#b-borr').onclick = () => guardar('borrador');
+  vistaPrevia(); listaPiezas();
+}
+
+/* ---------- EQUIPO (superusuario) ---------- */
+async function renderEquipo(){
+  const el = $('#s-equipo');
+  const {data, error} = await SB.from('perfiles').select('*').order('creado');
+  if (error) { el.innerHTML = `<div class="card"><p class="err" style="display:block">${esc(error.message)}</p></div>`; return; }
+  el.innerHTML = `<div class="card"><h2>Equipo central</h2><h3>Quién puede entrar</h3><p class="sub">Cada persona pide acceso desde la pantalla de ingreso con su correo. Acá le asignás el rol: contenido sube piezas; superusuario además ve la actividad y maneja el equipo.</p>
+    <table><thead><tr><th>Persona</th><th>Desde</th><th>Rol</th></tr></thead><tbody>${data.map(p => `<tr><td><b>${esc(p.nombre || '—')}</b><br><span class="sub">${esc(p.email)}</span></td><td>${fecha(p.creado)}</td>
+    <td><select data-p="${p.id}" ${p.id === YO.id ? 'disabled' : ''}><option value="" ${!p.rol ? 'selected' : ''}>Sin acceso</option><option value="contenido" ${p.rol === 'contenido' ? 'selected' : ''}>Contenido</option><option value="super" ${p.rol === 'super' ? 'selected' : ''}>Superusuario</option></select></td></tr>`).join('')}</tbody></table>
+    <div class="ok" id="o-eq"></div><div class="err" id="e-eq"></div></div>`;
+  el.querySelectorAll('[data-p]').forEach(s => s.onchange = async () => {
+    const {error} = await SB.from('perfiles').update({rol: s.value || null}).eq('id', s.dataset.p);
+    error ? msg('#e-eq', error.message) : msg('#o-eq', 'Rol actualizado.');
+  });
+}
+
+iniciar();
+</script>
+</body>
+</html>
