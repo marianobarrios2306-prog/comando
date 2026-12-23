@@ -60,6 +60,7 @@ td.n,th.n{text-align:right}
   <a href="#actividad" data-s="actividad" data-super>Actividad</a>
   <a href="#contenido" data-s="contenido">Contenido</a>
   <a href="#pedidos" data-s="pedidos">Pedidos</a>
+  <a href="#responsables" data-s="responsables" data-super>Responsables</a>
   <a href="#equipo" data-s="equipo" data-super>Equipo</a>
   <a href="#" id="salir">Salir</a>
 </nav>
@@ -77,6 +78,7 @@ td.n,th.n{text-align:right}
   <section id="s-contenido" hidden></section>
   <section id="s-equipo" hidden></section>
   <section id="s-pedidos" hidden></section>
+  <section id="s-responsables" hidden></section>
 </main>
 <script>
 const SB = supabase.createClient('https://jgjvgnshwsrlvmaghcdd.supabase.co', 'sb_publishable_fdu569MOBBk9GbreRPFpUA_xVCbV4Jv');
@@ -267,9 +269,9 @@ function ruta(){
   if (!YO || !YO.rol) return;
   let s = location.hash.slice(1) || 'contenido';
   if (YO.rol !== 'super' && !['contenido', 'pedidos'].includes(s)) s = 'contenido';
-  ['actividad', 'contenido', 'equipo', 'pedidos'].forEach(k => $('#s-' + k).hidden = k !== s);
+  ['actividad', 'contenido', 'equipo', 'pedidos', 'responsables'].forEach(k => $('#s-' + k).hidden = k !== s);
   document.querySelectorAll('#menu [data-s]').forEach(a => a.classList.toggle('on', a.dataset.s === s));
-  ({actividad: renderActividad, contenido: renderContenido, equipo: renderEquipo, pedidos: renderPedidos})[s]();
+  ({actividad: renderActividad, contenido: renderContenido, equipo: renderEquipo, pedidos: renderPedidos, responsables: renderResponsables})[s]();
 }
 addEventListener('hashchange', ruta);
 
@@ -429,7 +431,7 @@ let VER_PD = 'abiertos';
 async function renderPedidos(){
   const el = $('#s-pedidos');
   el.innerHTML = `<div class="card"><h2>Pedidos</h2><h3>Lo que piden las provincias y los municipios</h3>
-    <p class="sub">Llegan desde «Pedir algo a la central», en la pantalla Más de cada app. Cambiá el estado y dejá una respuesta para el equipo; al territorio le respondés por el contacto que dejó.</p>
+    <p class="sub">Llegan desde «Pedir algo a la central», en la pantalla Más de cada app. Cambiá el estado y dejá una respuesta para el equipo; a quien pidió lo llamás o le escribís al celular que dejó.</p>
     <div class="seg">${[['abiertos', 'Nuevos y en curso'], ['hecho', 'Hechos'], ['todos', 'Todos']].map(([k, t]) => `<button data-v="${k}" class="${k === VER_PD ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="err" id="e-pd"></div><div id="l-pd"><p class="sub">Cargando…</p></div></div>`;
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VER_PD = b.dataset.v; renderPedidos(); });
@@ -438,7 +440,7 @@ async function renderPedidos(){
   const {data, error} = await q, L = $('#l-pd');
   if (error) { L.innerHTML = `<p class="err" style="display:block">${esc(error.message)}</p>`; return; }
   L.innerHTML = data.length ? `<table><thead><tr><th>Pedido</th><th>De</th><th>Estado</th></tr></thead><tbody>${data.map(p => `<tr>
-    <td><span class="chip">${esc(TIPO_PD[p.tipo] || p.tipo)}</span> <span class="sub">${fecha(p.ts)}</span><br>${esc(p.texto)}${p.contacto ? `<br><span class="sub">Contacto: ${esc(p.contacto)}</span>` : ''}
+    <td><span class="chip">${esc(TIPO_PD[p.tipo] || p.tipo)}</span> <span class="sub">${fecha(p.ts)}</span><br>${esc(p.texto)}${p.nombre || p.celular ? `<br><span class="sub">Pidió: <b>${esc(p.nombre || 'sin nombre')}</b>${p.celular ? ` | <a href="tel:${esc(p.celular.replace(/[^\d+]/g, ''))}">${esc(p.celular)}</a>` : ''}</span>` : ''}${p.contacto ? `<br><span class="sub">Contacto: ${esc(p.contacto)}</span>` : ''}
       <textarea data-r="${p.id}" maxlength="600" placeholder="Respuesta o nota del equipo" style="margin-top:6px">${esc(p.respuesta || '')}</textarea></td>
     <td>${esc(p.territorio)}<br><span class="sub">${p.app === 'cordoba' ? 'Córdoba' : 'PBA'} | ${esc(p.rol)}</span></td>
     <td><select data-e="${p.id}">${['nuevo', 'en curso', 'hecho'].map(e => `<option ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select><button data-g="${p.id}" style="margin-top:6px">Guardar</button></td></tr>`).join('')}</tbody></table>`
@@ -449,6 +451,64 @@ async function renderPedidos(){
     const {error} = await SB.from('pedidos').update({estado, respuesta}).eq('id', id);
     if (error) { msg('#e-pd', error.message); b.textContent = 'Guardar'; return; }
     b.textContent = 'Guardado'; setTimeout(() => renderPedidos(), 700);
+  });
+}
+
+/* ---------- RESPONSABLES: a quién se le entregó cada clave (solo superusuario) ---------- */
+let VER_RS = 'todos';
+async function renderResponsables(){
+  const el = $('#s-responsables');
+  el.innerHTML = '<div class="card"><p class="sub">Cargando responsables…</p></div>';
+  const [{data: ter, error: e1}, {data: rs, error: e2}] = await Promise.all([
+    SB.from('territorios').select('*'),
+    SB.from('responsables').select('*').order('creado', {ascending: false})]);
+  if (e1 || e2) { el.innerHTML = `<div class="card"><p class="err" style="display:block">${esc((e1 || e2).message)}</p></div>`; return; }
+  const ORDEN = ['Capital', 'Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava'];
+  const lista = [{app: 'cordoba', nombre: 'Córdoba', rol: 'provincia', seccion: null}, ...(ter || []).filter(t => !(t.app === 'cordoba' && t.nombre === 'Córdoba'))];
+  const k = t => `${t.app}|${t.nombre}`, act = {}, hist = {};
+  rs.forEach(r => { const c = `${r.app}|${r.territorio}`; (hist[c] = hist[c] || []).push(r); if (r.activo && !act[c]) act[c] = r; });
+  const grupo = t => t.app === 'cordoba' ? 'Córdoba' : t.rol === 'provincia' ? 'PBA | Provincia' : `PBA | ${t.seccion === 'Capital' ? 'Sección Capital' : (t.seccion || 'Otros') + ' sección'}`;
+  const pesoG = t => t.app === 'cordoba' ? -2 : t.rol === 'provincia' ? -1 : ORDEN.indexOf(t.seccion);
+  lista.sort((a, b) => pesoG(a) - pesoG(b) || (a.rol === 'seccion' ? -1 : 0) - (b.rol === 'seccion' ? -1 : 0) || a.nombre.localeCompare(b.nombre, 'es'));
+  const sin = lista.filter(t => !act[k(t)]);
+  const ver = VER_RS === 'sin' ? sin : lista;
+  let filas = '', g0 = '';
+  ver.forEach(t => {
+    const g = grupo(t), r = act[k(t)], h = (hist[k(t)] || []).filter(x => !x.activo);
+    if (g !== g0) { filas += `<tr><th colspan="3" style="padding-top:14px">${esc(g)}</th></tr>`; g0 = g; }
+    filas += `<tr><td><b>${esc(t.nombre)}</b><br><span class="sub">${t.rol === 'seccion' ? 'Sección' : t.rol === 'municipio' ? 'Municipio' : 'Provincia'}</span></td>
+      <td>${r ? `<b>${esc(r.nombre)}</b>${r.cargo ? ` <span class="sub">${esc(r.cargo)}</span>` : ''}<br>${r.celular ? `<a href="tel:${esc(r.celular.replace(/[^\d+]/g, ''))}">${esc(r.celular)}</a>` : ''}${r.celular && r.email ? ' | ' : ''}${r.email ? esc(r.email) : ''}<br><span class="sub">Tiene la clave desde ${esc(r.desde.split('-').reverse().join('/'))}${r.notas ? ` | ${esc(r.notas)}` : ''}</span>` : '<span class="chip alerta">Sin responsable</span>'}
+        ${h.length ? `<br><span class="sub">Antes: ${h.map(x => `${esc(x.nombre)} (desde ${esc(x.desde.split('-').reverse().join('/'))})`).join(' | ')}</span>` : ''}</td>
+      <td><button data-rs="${esc(k(t))}">${r ? 'Cambiar' : 'Registrar'}</button></td></tr>`;
+  });
+  el.innerHTML = `<div class="card"><h2>Responsables</h2><h3>A quién se le entregó la clave de cada territorio</h3>
+    <p class="frase"><b>${lista.length - sin.length} de ${lista.length} territorios tienen responsable registrado</b>${sin.length ? `; faltan ${sin.length}` : ''}.</p>
+    <p class="sub">Cuando entregás una clave, registrá acá a la persona. Si la clave pasa a otra, usá «Cambiar»: el anterior queda en el historial.</p>
+    <div class="seg">${[['todos', 'Todos'], ['sin', 'Sin responsable']].map(([v, t]) => `<button data-vr="${v}" class="${v === VER_RS ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="err" id="e-rs"></div><div class="ok" id="o-rs"></div></div>
+  <div id="f-rs"></div>
+  <div class="card"><table><thead><tr><th>Territorio</th><th>Responsable</th><th></th></tr></thead><tbody>${filas || '<tr><td class="sub">Todos los territorios tienen responsable.</td></tr>'}</tbody></table></div>`;
+  el.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { VER_RS = b.dataset.vr; renderResponsables(); });
+  el.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => {
+    const [app, territorio] = b.dataset.rs.split('|'), ant = act[b.dataset.rs], F = $('#f-rs');
+    F.innerHTML = `<div class="card"><h2>${ant ? 'Cambiar responsable' : 'Registrar responsable'}</h2><h3>${esc(territorio)} | ${app === 'cordoba' ? 'Córdoba' : 'PBA'}</h3>
+      ${ant ? `<p class="sub">Hoy la tiene ${esc(ant.nombre)}. Al guardar, pasa al historial.</p>` : ''}
+      <div class="grid"><div><label>Nombre y apellido</label><input id="rs-nombre" maxlength="80"></div><div><label>Cargo o función</label><input id="rs-cargo" maxlength="80" placeholder="Ej.: jefe de prensa del municipio"></div>
+      <div><label>Celular</label><input id="rs-celular" type="tel" maxlength="30"></div><div><label>Correo (opcional)</label><input id="rs-email" type="email" maxlength="120"></div>
+      <div><label>Le dimos la clave el</label><input id="rs-desde" type="date" value="${new Date().toISOString().slice(0, 10)}"></div><div><label>Notas (opcional)</label><input id="rs-notas" maxlength="300"></div></div>
+      <div class="fila"><button class="pri" id="rs-guardar">Guardar</button><button id="rs-cancelar">Cancelar</button></div><div class="err" id="e-frs"></div></div>`;
+    F.scrollIntoView({behavior: 'smooth'});
+    $('#rs-cancelar').onclick = () => F.innerHTML = '';
+    $('#rs-guardar').onclick = async () => {
+      const v = id => $('#' + id).value.trim() || null, nombre = v('rs-nombre'), celular = v('rs-celular');
+      if (!nombre || nombre.length < 2) return msg('#e-frs', 'Falta el nombre.');
+      if (!celular || celular.replace(/\D/g, '').length < 8) return msg('#e-frs', 'Falta un celular válido.');
+      $('#rs-guardar').textContent = 'Guardando…';
+      if (ant) { const {error} = await SB.from('responsables').update({activo: false}).eq('app', app).eq('territorio', territorio).eq('activo', true); if (error) { $('#rs-guardar').textContent = 'Guardar'; return msg('#e-frs', error.message); } }
+      const {error} = await SB.from('responsables').insert({app, territorio, nombre, celular, email: v('rs-email'), cargo: v('rs-cargo'), desde: v('rs-desde') || undefined, notas: v('rs-notas')});
+      if (error) { $('#rs-guardar').textContent = 'Guardar'; return msg('#e-frs', error.message); }
+      renderResponsables().then(() => msg('#o-rs', `Registrado: ${nombre} en ${territorio}.`));
+    };
   });
 }
 
