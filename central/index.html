@@ -177,6 +177,58 @@ function pdfConImagen(jpegDataUrl, pxW, pxH, paginaMm, lugaresMm){
   add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(partes, {type: 'application/pdf'});
 }
+const nfd = (v, d = 0) => Number(v).toLocaleString('es-AR', {minimumFractionDigits: d, maximumFractionDigits: d});
+function grafLinea(lineas, o){
+  /* lineas: [{color, puntos: [[x, v, etiqueta]]}], o: {w, h, ymin, ymax, xs, fmt, tinta, sub, grilla, area, marcas} */
+  const [l, r, t, b] = o.pad || [52, 36, 30, 28], W = o.w, H = o.h;
+  const X = i => l + i * (W - l - r) / Math.max(o.xs.length - 1, 1), Y = v => t + (o.ymax - v) / (o.ymax - o.ymin) * (H - t - b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Roboto" font-size="13" role="img">`;
+  lineas.forEach((ln, k) => { s += `<defs><linearGradient id="g${o.id}${k}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${ln.color}" stop-opacity=".32"/><stop offset="1" stop-color="${ln.color}" stop-opacity="0"/></linearGradient></defs>`; });
+  for (let j = 0; j < 3; j++) { const v = o.ymin + j * (o.ymax - o.ymin) / 2; s += `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${o.grilla}"/><text x="${l - 10}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" fill="${o.sub}">${esc(o.fmt(v))}</text>`; }
+  o.xs.forEach((e, i) => { if (e) s += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === o.xs.length - 1 ? 'end' : 'middle'}" fill="${o.sub}">${esc(e)}</text>`; });
+  lineas.forEach((ln, k) => {
+    const P = ln.puntos.map(([i, v]) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    if (o.area && k === 0) s += `<polygon fill="url(#g${o.id}${k})" points="${X(ln.puntos[0][0]).toFixed(1)},${Y(o.ymin).toFixed(1)} ${P} ${X(ln.puntos[ln.puntos.length - 1][0]).toFixed(1)},${Y(o.ymin).toFixed(1)}"/>`;
+    s += `<polyline fill="none" stroke="${ln.color}" stroke-width="3" stroke-linejoin="round" points="${P}"/>`;
+    ln.puntos.forEach(([i, v, et]) => {
+      if (o.marcas || et) s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5.5" fill="${ln.color}" stroke="#fff" stroke-width="2.5"/>`;
+      if (et) s += `<text x="${X(i).toFixed(1)}" y="${(Y(v) - 13).toFixed(1)}" text-anchor="middle" fill="${o.tinta}" font-weight="700" font-size="15">${esc(et)}</text>`;
+    });
+  });
+  return s + '</svg>';
+}
+const redondo = (a, b, paso) => [Math.floor(a / paso) * paso, Math.ceil(b / paso) * paso];
+function grafImagen(g, k){
+  const fechas = [...new Set(g.lineas.flatMap(l => l.puntos.map(p => p[0])))].sort();
+  const vals = g.lineas.flatMap(l => l.puntos.map(p => p[1])), [mn, mx] = redondo(Math.min(...vals) - 4, Math.max(...vals) + 4, 10);
+  const COL = ['#004DFF', '#00B2F5', '#0B1B4D'];
+  const lineas = g.lineas.map((l, j) => ({color: COL[j], puntos: l.puntos.map(([f, v]) => [fechas.indexOf(f), v, `${nfd(v, v % 1 ? 1 : 0)}%`])}));
+  return `<div class="graf"><h2>${esc(g.titulo)}</h2><div class="ley">${g.lineas.map((l, j) => `<span><i style="background:${COL[j]}"></i>${esc(l.nombre)}</span>`).join('')}</div>
+    ${grafLinea(lineas, {id: 'i' + k, w: 600, h: 250, ymin: mn, ymax: mx, xs: fechas.map(f => MESES[+f.slice(5, 7) - 1]), fmt: v => v + '%', tinta: '#0B1B4D', sub: '#6B7A82', grilla: '#E3E8EC', area: g.lineas.length === 1, marcas: true})}
+    <p class="src">${esc(g.fuente)}</p></div>`;
+}
+function spark(e){
+  const g = e.grafico; if (!g || g.tipo !== 'linea') return '<svg></svg>';
+  const v = g.puntos.map(p => p[1]), mn = Math.min(...v), mx = Math.max(...v);
+  return `<svg viewBox="0 0 150 36" preserveAspectRatio="none"><polyline points="${v.map((y, i) => `${(i * 150 / (v.length - 1)).toFixed(1)},${(32 - (y - mn) / ((mx - mn) || 1) * 28).toFixed(1)}`).join(' ')}" fill="none" stroke="#004DFF" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function grafEje(e){
+  const g = e.grafico; if (!g) return '';
+  const tema = {tinta: '#fff', sub: '#B9CCFF', grilla: '#2F66FF'};
+  if (g.tipo === 'linea') {
+    const esc_ = g.escala || 1, v = g.puntos.map(p => p[1] / esc_), n = v.length;
+    const paso = (Math.max(...v) - Math.min(...v)) > 20 ? 10 : (Math.max(...v) - Math.min(...v)) > 4 ? 5 : 1;
+    const [mn, mx] = redondo(Math.min(...v) - paso / 2, Math.max(...v) + paso / 2, paso);
+    const fmtv = x => g.unidad === '%' ? nfd(x, 1) + '%' : nfd(x * esc_);
+    const xs = g.puntos.map((p, i) => i === 0 || i === n - 1 || (n > 12 && i % Math.ceil(n / 4) === 0 && i < n - 3) ? String(p[0]) : '');
+    const marca = g.marca ? g.puntos.findIndex(p => p[0] === g.marca) : 0;
+    if (marca >= 0) xs[marca] = `${g.puntos[marca][0]}, asume Milei`;
+    const pts = v.map((y, i) => [i, y, i === 0 || i === n - 1 || i === marca ? fmtv(y) : '']);
+    return grafLinea([{color: '#F6D465', puntos: pts}], {id: 'e' + e.id, w: 1180, h: 300, pad: [84, 50, 34, 28], ymin: mn, ymax: mx, xs, fmt: x => g.unidad === '%' ? x + '%' : nfd(x) + (g.unidad === 'mil' ? ' mil' : ''), ...tema, area: true, marcas: false});
+  }
+  const mx = Math.max(...g.filas.map(f => f[1]));
+  return `<div style="display:grid;gap:10px;margin-top:10px">${g.filas.map(([k, v]) => `<div style="display:grid;grid-template-columns:${g.ancho || 90}px 1fr;gap:12px;align-items:center"><span style="color:#C9D6FF">${esc(k)}</span><div style="background:#ffffff14;border-radius:6px"><div style="width:${Math.max(1, v / mx * 100)}%;background:#F6D465;color:#06123A;font-weight:700;padding:8px 10px;border-radius:6px;white-space:nowrap">${nfd(v, g.dec || 0)}${g.unidad === '%' ? '%' : g.unidad && g.unidad !== 'trabajadores' ? ' ' + esc(g.unidad) : ''}</div></div></div>`).join('')}${g.nota ? `<p class="sub" style="color:#C9D6FF">${esc(g.nota)}</p>` : ''}</div>`;
+}
 
 
 let YO = null;
