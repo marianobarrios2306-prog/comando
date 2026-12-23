@@ -261,7 +261,7 @@ async function renderActividad(){
 /* ---------- CONTENIDO ---------- */
 let TEMA_PREV = 'azul', ARCHS = [];
 function piezaForm(){
-  return {tipo: $('[name=tipo]:checked').value, destino: $('#destino').value, eje: $('#eje').value, titulo: $('#titulo').value.trim(),
+  return {tipo: $('[name=tipo]:checked').value, destino: $('#destino').value, eje: $('#destino').value === 'todas' ? 'Agenda' : $('#eje').value, titulo: $('#titulo').value.trim(),
           bajada: $('#bajada').value.trim(), pie: $('#pie').value.trim(), posteo: $('#posteo').value.trim(),
           circular: $('#circular').value.trim() || null, consigna: $('#consigna').checked};
 }
@@ -326,7 +326,8 @@ function renderContenido(){
     <p class="sub">Escribí el texto y la placa se arma sola con la identidad, o subí una pieza ya diseñada.</p>
     <div class="seg"><label style="margin:0"><input type="radio" name="tipo" value="texto" checked style="width:auto"> Texto para placa</label><label style="margin:0 0 0 14px"><input type="radio" name="tipo" value="archivo" style="width:auto"> Pieza diseñada (imagen, PDF o video)</label></div>
     <label>Para quién</label><select id="destino">${DESTINOS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>
-    <label>Eje</label><select id="eje">${EJES.map(e => `<option>${esc(e)}</option>`).join('')}</select>
+    <div id="fila-eje"><label>Eje</label><select id="eje">${EJES.filter(e => e !== 'Agenda').map(e => `<option>${esc(e)}</option>`).join('')}</select></div>
+    <p class="sub" id="nota-agenda">Lo que va a todas las provincias es agenda que se impone: no lleva eje y aparece arriba de todo en cada app.</p>
     <label>Título (los números salen en amarillo; en piezas diseñadas es opcional)</label><input id="titulo" maxlength="160">
     <div id="campos-texto"><label>Bajada</label><textarea id="bajada" maxlength="300"></textarea>
     <label>Fuente</label><input id="pie" maxlength="200" placeholder="Fuente: …"></div>
@@ -343,6 +344,8 @@ function renderContenido(){
   let t;
   const tipo = () => { const a = piezaForm().tipo === 'archivo'; $('#campos-texto').hidden = a; $('#campos-archivo').hidden = !a; vistaPrevia(); };
   el.querySelectorAll('[name=tipo]').forEach(r => r.onchange = tipo);
+  const verEje = () => { const t = $('#destino').value === 'todas'; $('#fila-eje').hidden = t; $('#nota-agenda').hidden = !t; };
+  $('#destino').addEventListener('change', verEje); verEje();
   ['#titulo', '#bajada', '#pie', '#destino', '#formato'].forEach(s => $(s).addEventListener('input', () => { clearTimeout(t); t = setTimeout(vistaPrevia, 250); }));
   $('#archivo').onchange = e => { const fs = [...e.target.files]; const tope = f => f.type.startsWith('video/') ? 52428800 : 15728640; const grandes = fs.filter(f => f.size > tope(f)); ARCHS = fs.filter(f => f.size <= tope(f)); msg('#e-pieza', grandes.length ? `Quedan afuera por pasar el límite (15 MB imágenes y PDF, 50 MB videos): ${grandes.map(f => f.name).join(', ')}` : ''); vistaPrevia(); };
   el.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TEMA_PREV = b.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === b)); vistaPrevia(); });
