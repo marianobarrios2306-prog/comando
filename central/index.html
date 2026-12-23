@@ -91,7 +91,7 @@ const nf = n => Number(n).toLocaleString('es-AR');
 const cuando = iso => { if (!iso) return '—'; const m = (Date.now() - new Date(iso)) / 60000; return m < 60 ? `hace ${Math.max(1, Math.round(m))} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
 const fecha = iso => new Date(iso).toLocaleString('es-AR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 const destinoTxt = d => (DESTINOS.find(x => x[0] === d) || [d, d])[1];
-const ACC = {entra: 'Entró', ve: 'Miró', baja_placa: 'Bajó placa', baja_volante: 'Bajó volante', baja_ficha: 'Bajó ficha', copia_linea: 'Copió línea', copia_posteo: 'Copió posteo', abre_informe: 'Abrió informe'};
+const ACC = {entra: 'Entró', ve: 'Miró', baja_placa: 'Bajó placa', baja_volante: 'Bajó volante', baja_ficha: 'Bajó ficha', copia_linea: 'Copió línea', copia_posteo: 'Copió posteo', abre_informe: 'Abrió informe', clave_mal: 'Probó una clave equivocada'};
 
 const TRAZOS = [
   [['M 0,302 C 40,302 65,322 65,362 L 65,442 C 65,487 85,507 130,507 L 540,507', '#F6D465'], ['M 782,0 L 782,60 C 782,85 802,100 827,100 L 1000,100', '#48C3EB'], ['M 844,0 L 844,320 C 844,375 825,410 770,410 L 660,410 C 590,410 543,440 543,530', '#48C3EB'], ['M 613,530 C 625,490 660,442 710,442 L 815,442 C 880,442 890,410 890,350 L 890,280 C 890,255 910,240 935,240 L 1000,240', '#F794C5']],
@@ -281,10 +281,17 @@ async function renderActividad(){
   const el = $('#s-actividad');
   el.innerHTML = '<div class="card"><p class="sub">Cargando actividad…</p></div>';
   const desde = new Date(Date.now() - DIAS * 86400000).toISOString();
-  const [{data: ev, error}, {data: ter}] = await Promise.all([
+  const [{data: ev0, error}, {data: ter}, {data: pers}, {data: corr}] = await Promise.all([
     SB.from('eventos').select('*').gte('ts', desde).order('ts', {ascending: false}).limit(10000),
-    SB.from('territorios').select('*')]);
+    SB.from('territorios').select('*'),
+    SB.from('personas').select('*').order('ultimo', {ascending: false}).limit(3000),
+    SB.from('corridas').select('*').order('ts', {ascending: false}).limit(10)]);
   if (error) { el.innerHTML = `<div class="card"><p class="err" style="display:block">${esc(error.message)}</p></div>`; return; }
+  const malas = ev0.filter(e => e.accion === 'clave_mal'), ev = ev0.filter(e => e.accion !== 'clave_mal');
+  const PER = {}; (pers || []).forEach(p => PER[p.id] = {...p, n: 0, ult: null});
+  ev.forEach(e => { const p = e.quien && PER[e.quien]; if (p) { p.n++; if (!p.ult || e.ts > p.ult) p.ult = e.ts; } });
+  const PL = Object.values(PER).sort((a, b) => (b.ult || b.ultimo || '').localeCompare(a.ult || a.ultimo || ''));
+  const quienEs = e => e.quien && PER[e.quien] ? ` | ${esc(PER[e.quien].nombre)}` : '';
   const porT = {};
   (ter || []).forEach(t => porT[`${t.app}|${t.nombre}`] = {...t, ult: null, entra: 0, baja: 0, copia: 0, cel: 0, compu: 0});
   ev.forEach(e => {
@@ -299,7 +306,20 @@ async function renderActividad(){
   const bajadas = {}; ev.filter(e => e.accion.startsWith('baja_') || e.accion === 'copia_posteo').forEach(e => { const o = (e.objeto || '').split(':')[0]; bajadas[o] = (bajadas[o] || 0) + 1; });
   const top = Object.entries(bajadas).sort((a, b) => b[1] - a[1]).slice(0, 12);
   const ent = ev.filter(e => e.accion === 'entra'), cel = ent.filter(e => e.dispositivo === 'celular').length;
+  const NOM_P = {cordoba: 'App de Córdoba', pba: 'App de PBA', publicar: 'Publicación', piezas: 'Piezas de la Central', economia: 'Datos de economía y prensa', srt: 'Boletines SRT', placas: 'Placas'};
+  const ult = (corr || [])[0], okP = v => v === 'success', horas = ult ? (Date.now() - new Date(ult.ts)) / 36e5 : null;
+  const pubOk = (corr || []).find(c => okP(c.partes.publicar));
+  const estado = !ult ? '<p class="sub">Todavía no hay corridas asentadas. Se completa con la próxima actualización automática (7:05).</p>' : `
+    <p class="frase"><b>${['cordoba', 'pba', 'publicar'].every(k => okP(ult.partes[k])) ? 'Las apps se actualizaron bien' : 'La última actualización tuvo problemas'}</b>: ${cuando(ult.ts)}.${pubOk ? ` Última publicación completa: ${cuando(pubOk.ts)}.` : ''}</p>
+    ${horas > 26 ? '<p class="frase"><span class="chip alerta">Atención</span> Hace más de un día que no corre la actualización.</p>' : ''}
+    <table><tbody>${Object.keys(NOM_P).filter(k => k in ult.partes).map(k => `<tr><td>${NOM_P[k]}</td><td>${okP(ult.partes[k]) ? '<span class="chip pub">Anduvo</span>' : ult.partes[k] === 'skipped' ? '<span class="chip ret">No corrió</span>' : '<span class="chip alerta">Falló</span>'}</td></tr>`).join('')}</tbody></table>
+    <p class="sub">${['srt', 'economia', 'placas'].some(k => ult.partes[k] && !okP(ult.partes[k])) ? 'Si falla una fuente de datos, la app se publica igual con el último dato bueno. ' : ''}<a href="${esc(ult.url || '#')}" target="_blank" rel="noopener">Ver el detalle técnico</a></p>`;
   el.innerHTML = `
+  <div class="grid"><div class="card"><h2>Estado del sistema</h2><h3>La actualización automática</h3>${estado}</div>
+  <div class="card"><h2>Seguridad</h2><h3>Intentos con clave equivocada</h3>
+    <p class="frase"><b>${malas.length ? `${malas.length} intento${malas.length > 1 ? 's' : ''} en ${DIAS === 1 ? 'el día' : `${DIAS} días`}` : 'Ningún intento con clave equivocada'}</b>${malas.length ? `: ${malas.filter(e => e.app === 'cordoba').length} en Córdoba y ${malas.filter(e => e.app === 'pba').length} en PBA.` : '.'}</p>
+    <p class="sub">Algunos son errores de tipeo. Muchos seguidos en poco tiempo pueden ser alguien probando claves: en ese caso, conviene cambiar las claves.</p>
+    ${malas.length ? `<table><tbody>${malas.slice(0, 8).map(e => `<tr><td>${fecha(e.ts)}</td><td>${e.app === 'cordoba' ? 'Córdoba' : 'PBA'} | ${esc(e.dispositivo || '')}</td></tr>`).join('')}</tbody></table>` : ''}</div></div>
   <div class="card"><h2>Actividad</h2><h3>Últimos ${DIAS} días</h3>
     <div class="seg">${[1, 7, 30].map(d => `<button data-d="${d}" class="${d === DIAS ? 'on' : ''}">${d === 1 ? 'Hoy' : d + ' días'}</button>`).join('')}</div>
     <p class="frase"><b>Entraron ${activos.length} de ${T.length} territorios</b> con clave${nunca.length ? `; ${nunca.length} no entraron en el período` : ''}.</p>
@@ -309,8 +329,11 @@ async function renderActividad(){
       ${T.map(t => `<tr><td>${esc(t.nombre)} <span class="sub">${t.app === 'cordoba' ? 'Córdoba' : 'PBA'}</span></td><td>${t.ult ? cuando(t.ult) : '<span class="chip alerta">No entró</span>'}</td><td class="n">${t.entra}</td><td class="n">${t.baja}</td><td class="n">${t.copia}</td></tr>`).join('')}
     </tbody></table></div>
     <div><div class="card"><h2>Lo más usado</h2>${top.length ? `<table><tbody>${top.map(([o, n]) => `<tr><td>${esc(o)}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">Todavía no hay descargas.</p>'}</div>
-    <div class="card"><h2>Últimos movimientos</h2><table><tbody>${ev.filter(e => e.accion !== 've').slice(0, 40).map(e => `<tr><td>${fecha(e.ts)}</td><td><b>${esc(e.territorio)}</b><br>${ACC[e.accion] || esc(e.accion)} ${esc(e.objeto || '')} <span class="sub">${esc(e.dispositivo || '')}</span></td></tr>`).join('') || '<tr><td class="sub">Sin movimientos.</td></tr>'}</tbody></table></div></div>
-  </div>`;
+    <div class="card"><h2>Últimos movimientos</h2><table><tbody>${ev.filter(e => e.accion !== 've').slice(0, 40).map(e => `<tr><td>${fecha(e.ts)}</td><td><b>${esc(e.territorio)}</b>${quienEs(e)}<br>${ACC[e.accion] || esc(e.accion)} ${esc(e.objeto || '')} <span class="sub">${esc(e.dispositivo || '')}</span></td></tr>`).join('') || '<tr><td class="sub">Sin movimientos.</td></tr>'}</tbody></table></div></div>
+  </div>
+  <div class="card"><h2>Personas</h2><h3>Quiénes usan las apps</h3>
+    <p class="frase"><b>${PL.length} persona${PL.length === 1 ? '' : 's'} identificada${PL.length === 1 ? '' : 's'}</b>${PL.length ? ((n) => ` en ${n} territorio${n === 1 ? '' : 's'}`)(new Set(PL.map(p => p.app + p.territorio)).size) : ''}. Cada una se anota la primera vez que entra desde su celular o su compu.</p>
+    ${PL.length ? `<table><thead><tr><th>Persona</th><th>Territorio</th><th>Último uso</th><th class="n">Acciones (${DIAS === 1 ? 'hoy' : DIAS + ' días'})</th></tr></thead><tbody>${PL.slice(0, 300).map(p => `<tr><td><b>${esc(p.nombre)}</b>${p.funcion ? ` <span class="sub">${esc(p.funcion)}</span>` : ''}${p.celular ? `<br><a href="tel:${esc(p.celular.replace(/[^\d+]/g, ''))}">${esc(p.celular)}</a>` : ''}</td><td>${esc(p.territorio)} <span class="sub">${p.app === 'cordoba' ? 'Córdoba' : 'PBA'}</span></td><td>${cuando(p.ult || p.ultimo)}</td><td class="n">${p.n}</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
   el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { DIAS = +b.dataset.d; renderActividad(); });
 }
 
@@ -431,7 +454,7 @@ let VER_PD = 'abiertos';
 async function renderPedidos(){
   const el = $('#s-pedidos');
   el.innerHTML = `<div class="card"><h2>Pedidos</h2><h3>Lo que piden las provincias y los municipios</h3>
-    <p class="sub">Llegan desde «Pedir algo a la central», en la pantalla Más de cada app. Cambiá el estado y dejá una respuesta para el equipo; a quien pidió lo llamás o le escribís al celular que dejó.</p>
+    <p class="sub">Llegan desde «Pedir algo a la central», en la pantalla Más de cada app. Cambiá el estado y dejá una respuesta: quien pidió ve las dos cosas en su app, en «Mis pedidos». Si hace falta, a quien pidió lo llamás o le escribís al celular que dejó.</p>
     <div class="seg">${[['abiertos', 'Nuevos y en curso'], ['hecho', 'Hechos'], ['todos', 'Todos']].map(([k, t]) => `<button data-v="${k}" class="${k === VER_PD ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="err" id="e-pd"></div><div id="l-pd"><p class="sub">Cargando…</p></div></div>`;
   el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { VER_PD = b.dataset.v; renderPedidos(); });
@@ -441,7 +464,7 @@ async function renderPedidos(){
   if (error) { L.innerHTML = `<p class="err" style="display:block">${esc(error.message)}</p>`; return; }
   L.innerHTML = data.length ? `<table><thead><tr><th>Pedido</th><th>De</th><th>Estado</th></tr></thead><tbody>${data.map(p => `<tr>
     <td><span class="chip">${esc(TIPO_PD[p.tipo] || p.tipo)}</span> <span class="sub">${fecha(p.ts)}</span><br>${esc(p.texto)}${p.nombre || p.celular ? `<br><span class="sub">Pidió: <b>${esc(p.nombre || 'sin nombre')}</b>${p.celular ? ` | <a href="tel:${esc(p.celular.replace(/[^\d+]/g, ''))}">${esc(p.celular)}</a>` : ''}</span>` : ''}${p.contacto ? `<br><span class="sub">Contacto: ${esc(p.contacto)}</span>` : ''}
-      <textarea data-r="${p.id}" maxlength="600" placeholder="Respuesta o nota del equipo" style="margin-top:6px">${esc(p.respuesta || '')}</textarea></td>
+      <textarea data-r="${p.id}" maxlength="600" placeholder="Respuesta para quien pidió (la ve en su app)" style="margin-top:6px">${esc(p.respuesta || '')}</textarea></td>
     <td>${esc(p.territorio)}<br><span class="sub">${p.app === 'cordoba' ? 'Córdoba' : 'PBA'} | ${esc(p.rol)}</span></td>
     <td><select data-e="${p.id}">${['nuevo', 'en curso', 'hecho'].map(e => `<option ${e === p.estado ? 'selected' : ''}>${e}</option>`).join('')}</select><button data-g="${p.id}" style="margin-top:6px">Guardar</button></td></tr>`).join('')}</tbody></table>`
     : '<p class="sub">No hay pedidos en esta lista.</p>';
