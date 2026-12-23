@@ -28,6 +28,7 @@ main{padding:0 20px 30px;max-width:1240px}
 label{display:block;font:700 12px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--gris);margin:10px 0 4px}
 input,select,textarea{width:100%;font:15px Roboto,sans-serif;padding:10px;border:1px solid var(--linea);border-radius:10px;background:#fff}
 textarea{min-height:70px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}.minis video{width:160px;border-radius:8px;background:#000}.circ{display:inline-block;margin:4px 0;padding:4px 8px;border-left:3px solid #F6D465;background:#FFF8DC;font-size:13px}
 button,.btn{font:700 13px "Roboto Condensed",sans-serif;text-transform:uppercase;letter-spacing:.02em;border:1px solid var(--azul);background:#fff;color:var(--azul);border-radius:999px;padding:9px 16px;cursor:pointer}
 button.pri{background:var(--azul);color:#fff}
 .fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -261,11 +262,12 @@ async function renderActividad(){
 let TEMA_PREV = 'azul', ARCHS = [];
 function piezaForm(){
   return {tipo: $('[name=tipo]:checked').value, destino: $('#destino').value, eje: $('#eje').value, titulo: $('#titulo').value.trim(),
-          bajada: $('#bajada').value.trim(), pie: $('#pie').value.trim(), posteo: $('#posteo').value.trim()};
+          bajada: $('#bajada').value.trim(), pie: $('#pie').value.trim(), posteo: $('#posteo').value.trim(),
+          circular: $('#circular').value.trim() || null, consigna: $('#consigna').checked};
 }
 async function vistaPrevia(){
   const p = piezaForm(), el = $('#prev');
-  if (p.tipo === 'archivo') { el.innerHTML = ARCHS.length ? `<p class="sub">${ARCHS.length === 1 ? '1 archivo' : ARCHS.length + ' archivos: se publica una pieza por archivo'}</p><div class="minis">${ARCHS.map(f => f.type === 'application/pdf' ? `<div class="pdf">PDF<br><small>${esc(f.name)}</small></div>` : `<img src="${URL.createObjectURL(f)}" alt="" title="${esc(f.name)}">`).join('')}</div>` : '<p class="sub">Elegí una o varias imágenes o PDF.</p>'; return; }
+  if (p.tipo === 'archivo') { el.innerHTML = ARCHS.length ? `<p class="sub">${ARCHS.length === 1 ? '1 archivo' : ARCHS.length + ' archivos: se publica una pieza por archivo'}</p><div class="minis">${ARCHS.map(f => f.type === 'application/pdf' ? `<div class="pdf">PDF<br><small>${esc(f.name)}</small></div>` : f.type.startsWith('video/') ? `<video src="${URL.createObjectURL(f)}" muted controls title="${esc(f.name)}"></video>` : `<img src="${URL.createObjectURL(f)}" alt="" title="${esc(f.name)}">`).join('')}</div>` : '<p class="sub">Elegí una o varias imágenes, PDF o videos.</p>'; return; }
   if (!p.titulo) { el.innerHTML = '<p class="sub">Escribí el título para ver la placa.</p>'; return; }
   const c = await dibujar({territorio: destinoTxt(p.destino), titulo: p.titulo, bajada: p.bajada, pie: p.pie || 'Fuente:'}, $('#formato').value, TEMA_PREV);
   el.innerHTML = ''; el.appendChild(c);
@@ -284,7 +286,8 @@ async function guardar(estado){
     const filas = [];
     for (const [i, f] of ARCHS.entries()) {
       msg('#o-pieza', `Subiendo ${i + 1} de ${ARCHS.length}…`);
-      const ext = f.type === 'application/pdf' ? 'pdf' : f.type === 'image/png' ? 'png' : 'jpg';
+      const ext = {'application/pdf': 'pdf', 'image/png': 'png', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm'}[f.type] || 'jpg';
+      if (f.size > 50 * 1024 * 1024) return msg('#e-pieza', `${f.name} pesa más de 50 MB: hay que achicarlo antes de subirlo.`);
       const ruta = `${crypto.randomUUID()}.${ext}`;
       const {error} = await SB.storage.from('piezas').upload(ruta, f, {contentType: f.type});
       if (error) return msg('#e-pieza', `No se pudo subir ${f.name}: ${error.message}`);
@@ -297,7 +300,7 @@ async function guardar(estado){
   }
   const n = p.tipo === 'archivo' ? ARCHS.length : 1;
   msg('#o-pieza', (estado === 'publicada' ? `${n === 1 ? 'Publicada' : n + ' piezas publicadas'}: llega${n === 1 ? '' : 'n'} a las apps en la próxima actualización (dentro de la media hora).` : `${n === 1 ? 'Guardada' : n + ' piezas guardadas'} como borrador.`));
-  ['#titulo', '#bajada', '#pie', '#posteo'].forEach(s => $(s).value = ''); ARCHS = []; $('#archivo').value = '';
+  ['#titulo', '#bajada', '#pie', '#posteo', '#circular'].forEach(s => $(s).value = ''); $('#consigna').checked = false; ARCHS = []; $('#archivo').value = '';
   vistaPrevia(); listaPiezas();
 }
 async function cambiarEstado(id, estado){
@@ -310,7 +313,7 @@ async function listaPiezas(){
   const el = $('#lista'); if (!el) return;
   if (error) { el.innerHTML = `<p class="err" style="display:block">${esc(error.message)}</p>`; return; }
   el.innerHTML = data.length ? `<table><thead><tr><th>Pieza</th><th>Destino</th><th>Estado</th><th></th></tr></thead><tbody>${data.map(p => `<tr>
-    <td><span class="chip">${esc(p.eje)}</span> <b>${esc(p.titulo)}</b><br><span class="sub">${p.tipo === 'archivo' ? 'Pieza diseñada' : 'Texto para placa'} · ${fecha(p.creada)}</span></td>
+    <td>${p.consigna ? '<span class="chip pub">Consigna</span> ' : ''}<span class="chip">${esc(p.eje)}</span> <b>${esc(p.titulo)}</b><br>${p.circular ? `<span class="circ">${esc(p.circular)}</span><br>` : ''}<span class="sub">${p.tipo === 'archivo' ? 'Pieza diseñada' : 'Texto para placa'} · ${fecha(p.creada)}</span></td>
     <td>${esc(destinoTxt(p.destino))}</td>
     <td><span class="chip ${p.estado === 'publicada' ? 'pub' : p.estado === 'retirada' ? 'ret' : ''}">${esc(p.estado)}</span></td>
     <td>${p.estado === 'publicada' ? `<button data-st="${p.id}|retirada">Retirar</button>` : `<button class="pri" data-st="${p.id}|publicada">Publicar</button>`}</td></tr>`).join('')}</tbody></table>` : '<p class="sub">Todavía no hay piezas.</p>';
@@ -321,14 +324,16 @@ function renderContenido(){
   el.innerHTML = `<div class="grid">
   <div class="card"><h2>Nueva pieza</h2><h3>Para las sucursales</h3>
     <p class="sub">Escribí el texto y la placa se arma sola con la identidad, o subí una pieza ya diseñada.</p>
-    <div class="seg"><label style="margin:0"><input type="radio" name="tipo" value="texto" checked style="width:auto"> Texto para placa</label><label style="margin:0 0 0 14px"><input type="radio" name="tipo" value="archivo" style="width:auto"> Pieza diseñada (imagen o PDF)</label></div>
+    <div class="seg"><label style="margin:0"><input type="radio" name="tipo" value="texto" checked style="width:auto"> Texto para placa</label><label style="margin:0 0 0 14px"><input type="radio" name="tipo" value="archivo" style="width:auto"> Pieza diseñada (imagen, PDF o video)</label></div>
     <label>Para quién</label><select id="destino">${DESTINOS.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>
     <label>Eje</label><select id="eje">${EJES.map(e => `<option>${esc(e)}</option>`).join('')}</select>
     <label>Título (los números salen en amarillo; en piezas diseñadas es opcional)</label><input id="titulo" maxlength="160">
     <div id="campos-texto"><label>Bajada</label><textarea id="bajada" maxlength="300"></textarea>
     <label>Fuente</label><input id="pie" maxlength="200" placeholder="Fuente: …"></div>
-    <div id="campos-archivo" hidden><label>Archivos (PNG, JPG o PDF, hasta 15 MB cada uno; podés elegir varios)</label><input id="archivo" type="file" multiple accept="image/png,image/jpeg,application/pdf"><p class="sub" style="margin-top:6px">Con varios archivos se publica una pieza por archivo. Si dejás el título vacío, cada una toma el nombre de su archivo.</p></div>
+    <div id="campos-archivo" hidden><label>Archivos (PNG, JPG o PDF hasta 15 MB; videos MP4, MOV o WebM hasta 50 MB; podés elegir varios)</label><input id="archivo" type="file" multiple accept="image/png,image/jpeg,application/pdf,video/mp4,video/quicktime,video/webm"><p class="sub" style="margin-top:6px">Con varios archivos se publica una pieza por archivo. Si dejás el título vacío, cada una toma el nombre de su archivo.</p></div>
     <label>Texto para el posteo (opcional)</label><textarea id="posteo" maxlength="1000"></textarea>
+    <label>Circular para los equipos (opcional)</label><textarea id="circular" maxlength="600" placeholder="Ej.: Publicar a las 10 en X y a las 12 en Instagram."></textarea>
+    <label class="chk"><input type="checkbox" id="consigna" style="width:auto"> Es la consigna del día: aparece arriba de todo en las apps, con la circular</label>
     <div class="fila"><button class="pri" id="b-pub">Publicar</button><button id="b-borr">Guardar borrador</button></div>
     <div class="err" id="e-pieza"></div><div class="ok" id="o-pieza"></div></div>
   <div class="card"><h2>Vista previa</h2>
@@ -339,7 +344,7 @@ function renderContenido(){
   const tipo = () => { const a = piezaForm().tipo === 'archivo'; $('#campos-texto').hidden = a; $('#campos-archivo').hidden = !a; vistaPrevia(); };
   el.querySelectorAll('[name=tipo]').forEach(r => r.onchange = tipo);
   ['#titulo', '#bajada', '#pie', '#destino', '#formato'].forEach(s => $(s).addEventListener('input', () => { clearTimeout(t); t = setTimeout(vistaPrevia, 250); }));
-  $('#archivo').onchange = e => { const fs = [...e.target.files]; const grandes = fs.filter(f => f.size > 15728640); ARCHS = fs.filter(f => f.size <= 15728640); msg('#e-pieza', grandes.length ? `Quedan afuera por pasar los 15 MB: ${grandes.map(f => f.name).join(', ')}` : ''); vistaPrevia(); };
+  $('#archivo').onchange = e => { const fs = [...e.target.files]; const tope = f => f.type.startsWith('video/') ? 52428800 : 15728640; const grandes = fs.filter(f => f.size > tope(f)); ARCHS = fs.filter(f => f.size <= tope(f)); msg('#e-pieza', grandes.length ? `Quedan afuera por pasar el límite (15 MB imágenes y PDF, 50 MB videos): ${grandes.map(f => f.name).join(', ')}` : ''); vistaPrevia(); };
   el.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { TEMA_PREV = b.dataset.tp; el.querySelectorAll('[data-tp]').forEach(x => x.classList.toggle('on', x === b)); vistaPrevia(); });
   $('#b-pub').onclick = () => guardar('publicada');
   $('#b-borr').onclick = () => guardar('borrador');
